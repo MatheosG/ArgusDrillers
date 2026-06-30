@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARGUS — Precision Under Pressure</title>
+<meta name="description" content="ARGUS turns live rig data into managed pressure control on the rig floor. The platform is in commissioning — the full site goes live soon." />
+
+<!-- Social preview -->
+<meta property="og:title" content="ARGUS — Precision Under Pressure" />
+<meta property="og:description" content="Real-time managed pressure drilling intelligence. The platform goes live soon." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="logo.png" />
+
+<link rel="icon" type="image/png" href="logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+<style>
+  :root{
+    --bg:#0A0B0F;
+    --bg-grid:rgba(255,255,255,.035);
+    --panel:#0E1016;
+    --ink:#F4F5F7;
+    --muted:#8A8F9A;
+    --faint:#5A5F6A;
+    --orange:#F14D13;
+    --orange-glow:rgba(241,77,19,.55);
+    --orange-soft:rgba(241,77,19,.12);
+    --hairline:rgba(255,255,255,.09);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  html,body{height:100%}
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Space Grotesk",system-ui,sans-serif;
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ambient depth grid — reads like a depth/data log behind everything */
+  body::before{
+    content:"";
+    position:absolute;
+    inset:-2px;
+    background-image:
+      linear-gradient(var(--bg-grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(ellipse 80% 70% at 50% 42%,#000 35%,transparent 100%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 42%,#000 35%,transparent 100%);
+    pointer-events:none;
+  }
+
+  /* warm pressure glow from below */
+  body::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    bottom:-30%;
+    width:120vw;
+    height:80vh;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse at center,var(--orange-soft),transparent 62%);
+    pointer-events:none;
+  }
+
+  .stage{
+    position:relative;
+    z-index:2;
+    width:min(760px,92vw);
+    padding:24px 0;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .eyebrow{
+    font-family:"Space Mono",monospace;
+    font-size:11px;
+    letter-spacing:.32em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    margin-bottom:30px;
+  }
+  .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--orange);
+    box-shadow:0 0 0 0 var(--orange-glow);
+    animation:pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 var(--orange-glow)}
+    70%{box-shadow:0 0 0 9px rgba(241,77,19,0)}
+    100%{box-shadow:0 0 0 0 rgba(241,77,19,0)}
+  }
+
+  .logo{
+    width:clamp(220px,46vw,300px);
+    height:auto;
+    margin-bottom:34px;
+    filter:drop-shadow(0 6px 24px rgba(0,0,0,.5));
+  }
+
+  h1{
+    font-weight:600;
+    font-size:clamp(26px,4.6vw,42px);
+    line-height:1.08;
+    letter-spacing:-.018em;
+    margin-bottom:18px;
+  }
+  h1 .em{color:var(--orange)}
+
+  .sub{
+    color:var(--muted);
+    font-size:clamp(14px,2vw,16.5px);
+    line-height:1.62;
+    max-width:46ch;
+    margin:0 auto 38px;
+    font-weight:400;
+  }
+
+  /* ---- signature: live managed-pressure window ---- */
+  .window-card{
+    width:100%;
+    background:linear-gradient(180deg,var(--panel),#0A0C11);
+    border:1px solid var(--hairline);
+    border-radius:14px;
+    padding:16px 18px 12px;
+    margin-bottom:34px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .window-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:"Space Mono",monospace;
+    font-size:10.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--faint);
+    margin-bottom:10px;
+  }
+  .window-head .live{color:var(--orange)}
+  canvas{display:block;width:100%;height:120px}
+
+  .readouts{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    margin-top:10px;
+    border-top:1px solid var(--hairline);
+    padding-top:11px;
+    font-family:"Space Mono",monospace;
+  }
+  .readout .k{font-size:9.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+  .readout .v{font-size:15px;color:var(--ink);margin-top:4px}
+  .readout .v .u{font-size:10px;color:var(--muted);margin-left:2px}
+
+  /* ---- status row ---- */
+  .row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .pill{
+    font-family:"Space Mono",monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+    border:1px solid var(--hairline);
+    border-radius:100px;
+    padding:9px 16px;
+  }
+  .cta{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:"Space Mono",monospace;
+    font-size:12px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--bg);
+    background:var(--orange);
+    text-decoration:none;
+    padding:11px 20px;
+    border-radius:100px;
+    transition:transform .15s ease,box-shadow .15s ease;
+    box-shadow:0 8px 24px -8px var(--orange-glow);
+  }
+  .cta:hover{transform:translateY(-1px);box-shadow:0 12px 30px -8px var(--orange-glow)}
+  .cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .cta .arr{transition:transform .15s ease}
+  .cta:hover .arr{transform:translateX(3px)}
+
+  footer{
+    position:absolute;
+    bottom:22px;left:0;right:0;
+    text-align:center;
+    z-index:2;
+    font-family:"Space Mono",monospace;
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--faint);
+  }
+
+  @media (max-width:520px){
+    body{flex-direction:column;overflow-y:auto;height:auto;min-height:100dvh;padding:40px 0}
+    .readouts{gap:8px}
+    .readout .v{font-size:14px}
+    footer{position:static;margin-top:34px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .dot{animation:none}
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <span class="eyebrow"><span class="dot"></span>Commissioning</span>
+
+    <img class="logo" src="logo.png" alt="ARGUS — Precision Under Pressure" />
+
+    <h1>Holding the window.<br /><span class="em">Building the platform.</span></h1>
+
+    <p class="sub">
+      ARGUS turns live rig data into managed pressure control on the rig floor.
+      The full platform is in commissioning — the site goes live soon.
+    </p>
+
+    <section class="window-card" aria-label="Live managed pressure window">
+      <div class="window-head">
+        <span>Bottomhole Pressure · Drilling Window</span>
+        <span class="live">● Live</span>
+      </div>
+      <canvas id="mpd" width="700" height="120" role="img"
+        aria-label="A live pressure trace held inside the safe drilling window between pore pressure and fracture gradient."></canvas>
+      <div class="readouts">
+        <div class="readout"><div class="k">BHP</div><div class="v"><span id="bhp">5,240</span><span class="u">psi</span></div></div>
+        <div class="readout"><div class="k">Window</div><div class="v">±<span id="win">85</span><span class="u">psi</span></div></div>
+        <div class="readout"><div class="k">Status</div><div class="v" style="color:var(--orange)">IN&nbsp;WINDOW</div></div>
+      </div>
+    </section>
+
+    <div class="row">
+      <span class="pill">Launching soon</span>
+      <!-- EDIT THIS EMAIL to wherever you want enquiries to go -->
+      <a class="cta" href="mailto:hello@argusdrillers.com?subject=ARGUS%20enquiry">
+        Get in touch <span class="arr">→</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>© 2026 ARGUS · Precision Under Pressure</footer>
+
+<script>
+(function(){
+  const canvas = document.getElementById('mpd');
+  const ctx = canvas.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const orange = css.getPropertyValue('--orange').trim() || '#F14D13';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W, H, dpr;
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // corridor = the safe drilling window (pore pressure floor .. frac gradient ceiling)
+  const padY = 16;
+  const midBase = H/2;
+  const half = H*0.20;           // half-height of the window corridor
+  const pts = [];
+  const N = 160;
+  let phase = 0;
+
+  function targetAt(t){
+    // smooth wander that always stays well inside the corridor
+    return midBase
+      + Math.sin(t*0.9)*half*0.45
+      + Math.sin(t*2.3+1.4)*half*0.18
+      + Math.sin(t*5.1+0.6)*half*0.07;
+  }
+
+  // seed
+  for(let i=0;i<N;i++) pts.push(targetAt(i*0.06));
+
+  function gridAndWindow(scroll){
+    ctx.clearRect(0,0,W,H);
+
+    // faint vertical depth grid, scrolling
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    const gap = 46;
+    for(let x = -((scroll)%gap); x < W; x += gap){
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+    }
+
+    const top = midBase - half, bot = midBase + half;
+
+    // corridor fill
+    ctx.fillStyle = 'rgba(241,77,19,0.07)';
+    ctx.fillRect(0, top, W, bot-top);
+
+    // boundary lines (dashed) = frac gradient (top) & pore pressure (bottom)
+    ctx.setLineDash([5,5]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0,top); ctx.lineTo(W,top); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,bot); ctx.lineTo(W,bot); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawTrace(){
+    const step = W/(N-1);
+    // glow
+    ctx.strokeStyle = orange;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = orange;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    for(let i=0;i<N;i++){
+      const x = i*step;
+      const y = pts[i];
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // leading dot
+    const lx = (N-1)*step, ly = pts[N-1];
+    ctx.fillStyle = orange;
+    ctx.beginPath(); ctx.arc(lx,ly,3.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(241,77,19,0.18)';
+    ctx.beginPath(); ctx.arc(lx,ly,8,0,Math.PI*2); ctx.fill();
+  }
+
+  // live readout flicker
+  const bhpEl = document.getElementById('bhp');
+  const winEl = document.getElementById('win');
+  let frame = 0;
+
+  function loop(){
+    phase += 0.018;
+    pts.shift();
+    pts.push(targetAt(phase + N*0.06));
+
+    gridAndWindow(phase*40);
+    drawTrace();
+
+    if(frame % 22 === 0){
+      const v = 5240 + Math.round((pts[N-1]-midBase)/half * 60);
+      bhpEl.textContent = v.toLocaleString('en-US');
+      winEl.textContent = 80 + Math.round(Math.abs(Math.sin(phase))*12);
+    }
+    frame++;
+    requestAnimationFrame(loop);
+  }
+
+  if(reduce){
+    gridAndWindow(0);
+    drawTrace();
+  } else {
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
