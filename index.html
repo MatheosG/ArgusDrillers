@@ -311,6 +311,58 @@
   }
   .rss:hover{color:var(--muted)}
 
+  /* ---- value estimator ---- */
+  .calc{
+    position:relative;z-index:2;
+    width:min(760px,92vw);margin:0 auto;padding:0 0 84px;
+  }
+  .calc-head{margin-bottom:24px}
+  .calc-head h2{font-size:clamp(22px,3.4vw,30px);font-weight:600;letter-spacing:-.015em;margin-bottom:10px}
+  .calc-head p{color:var(--muted);font-size:14.5px;line-height:1.6;max-width:58ch}
+
+  .panel{
+    background:linear-gradient(180deg,var(--panel),#0A0C11);
+    border:1px solid var(--hairline);border-radius:14px;
+    padding:20px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04);
+  }
+
+  .seg{display:inline-flex;border:1px solid var(--hairline);border-radius:100px;padding:3px;margin-bottom:20px}
+  .seg button{
+    font-family:"Space Mono",monospace;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    background:none;border:0;color:var(--muted);padding:8px 16px;border-radius:100px;cursor:pointer;
+    transition:background .15s ease,color .15s ease;
+  }
+  .seg button[aria-pressed="true"]{background:var(--orange);color:var(--bg)}
+
+  .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 20px}
+  .field label{
+    display:block;font-family:"Space Mono",monospace;
+    font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);margin-bottom:7px;
+  }
+  .field input[type="number"]{
+    width:100%;background:#0A0C11;border:1px solid var(--hairline);border-radius:8px;
+    color:var(--ink);font-family:"Space Mono",monospace;font-size:14px;padding:10px 12px;
+  }
+  .field input[type="number"]:focus{outline:none;border-color:var(--orange)}
+  .field input[type="range"]{width:100%;accent-color:var(--orange);margin-top:6px}
+  .field .rv{font-family:"Space Mono",monospace;font-size:13px;color:var(--ink)}
+
+  .outs{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--hairline);
+    font-family:"Space Mono",monospace;
+  }
+  .out .k{font-size:9px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;line-height:1.5}
+  .out .v{font-size:19px;color:var(--orange);margin-top:6px;letter-spacing:-.01em}
+  .out .u{font-size:9.5px;color:var(--muted);margin-left:3px}
+  .equiv{
+    margin-top:16px;font-family:"Space Mono",monospace;font-size:10.5px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+  }
+  .equiv b{color:var(--muted);font-weight:400}
+  .calc-note{margin-top:16px;font-size:12px;line-height:1.6;color:var(--faint);max-width:64ch}
+
   footer{
     position:relative;
     padding:0 0 30px;
@@ -323,6 +375,10 @@
     color:var(--faint);
   }
 
+  @media (max-width:640px){
+    .outs{grid-template-columns:repeat(2,1fr);gap:16px 12px}
+  }
+
   @media (max-width:520px){
     .hero{min-height:auto;padding:52px 0 64px}
     .readouts{gap:8px}
@@ -332,6 +388,9 @@
     .log{padding-left:22px}
     .entry::before{left:-22px}
     .notes-foot{padding-left:22px}
+    .fields{grid-template-columns:1fr}
+    .calc{padding-bottom:64px}
+    .panel{padding:16px}
   }
 
   @media (prefers-reduced-motion:reduce){
@@ -375,10 +434,74 @@
     </div>
   </main>
 
-  <a class="cue" href="#field-notes" aria-label="Scroll to field notes">
-    Field Notes
+  <a class="cue" href="#estimator" aria-label="Scroll to the value estimator">
+    Run your numbers
     <span></span>
   </a>
+ </section>
+
+ <section class="calc" id="estimator">
+   <div class="calc-head">
+     <span class="notes-eyebrow">Value Estimator</span>
+     <h2>Run your numbers</h2>
+     <p>
+       ARGUS targets non-productive time. Enter your own fleet and spread rate to see what
+       recovering that time is worth — nothing is sent anywhere, it all runs in your browser.
+     </p>
+   </div>
+
+   <div class="panel">
+     <div class="seg" role="group" aria-label="Rig environment">
+       <button type="button" id="onBtn" aria-pressed="true">Onshore</button>
+       <button type="button" id="offBtn" aria-pressed="false">Offshore</button>
+     </div>
+
+     <div class="fields">
+       <div class="field">
+         <label for="rigs">Rigs in fleet</label>
+         <input type="number" id="rigs" value="10" min="1" max="500" step="1" />
+       </div>
+       <div class="field">
+         <label for="rate">Daily spread rate (USD / day)</label>
+         <input type="number" id="rate" value="30000" min="0" step="1000" />
+       </div>
+       <div class="field">
+         <label for="util">Utilization — <span class="rv" id="utilV">44%</span></label>
+         <input type="range" id="util" value="44" min="5" max="100" step="1" />
+       </div>
+       <div class="field">
+         <label for="npt">NPT recovered — <span class="rv" id="nptV">3.0%</span></label>
+         <input type="range" id="npt" value="30" min="5" max="100" step="1" />
+       </div>
+     </div>
+
+     <div class="outs">
+       <div class="out">
+         <div class="k">Rig-days<br />recovered / yr</div>
+         <div class="v" id="oDays">—</div>
+       </div>
+       <div class="out">
+         <div class="k">Cost avoided<br />/ yr</div>
+         <div class="v" id="oCost">—</div>
+       </div>
+       <div class="out">
+         <div class="k">Diesel saved<br />/ yr</div>
+         <div class="v" id="oFuel">—<span class="u">gal</span></div>
+       </div>
+       <div class="out">
+         <div class="k">CO₂ avoided<br />/ yr</div>
+         <div class="v" id="oCO2">—<span class="u">t</span></div>
+       </div>
+     </div>
+
+     <div class="equiv">Equivalent to taking <b id="oCars">—</b> cars off the road for a year</div>
+   </div>
+
+   <p class="calc-note">
+     Modelled estimate, not a performance guarantee. Fuel burn is taken at 2,000 gal/day onshore
+     and 8,450 gal/day offshore, with combustion at 10.18 kg CO₂ per gallon; the car equivalence
+     uses 4.6 t CO₂ per vehicle-year. Every input above is yours to change.
+   </p>
  </section>
 
  <section class="notes" id="field-notes">
@@ -541,6 +664,75 @@
   }
 })();
 
+/* ---- Value estimator ----
+   Mirrors the LCA maths in the internal model:
+     diesel_saved = NPT_fraction x gal_per_day x 365 x utilization
+     co2_avoided  = diesel_saved x 10.18 / 1000   (metric tonnes)
+   Runs entirely client-side; no inputs leave the page. */
+(function(){
+  var DIESEL = {onshore:2000, offshore:8450};
+  var CO2_PER_GAL = 10.18;      // kg CO2 per gallon burned
+  var CAR_T_PER_YR = 4.6;       // t CO2 per car-year
+  var DEFAULTS = {
+    onshore : {util:44, rate:30000},
+    offshore: {util:88, rate:300000}
+  };
+
+  var el = function(id){ return document.getElementById(id); };
+  var rigs=el('rigs'), rate=el('rate'), util=el('util'), npt=el('npt');
+  if(!rigs) return;
+  var onBtn=el('onBtn'), offBtn=el('offBtn');
+  var mode='onshore';
+
+  function num(n,d){
+    return n.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+  }
+  function money(n){
+    if(n >= 1e9) return '$'+(n/1e9).toFixed(1)+'B';
+    if(n >= 1e6) return '$'+(n/1e6).toFixed(1)+'M';
+    if(n >= 1e3) return '$'+Math.round(n/1e3)+'k';
+    return '$'+num(n);
+  }
+
+  function update(){
+    var n = Math.max(0, parseFloat(rigs.value) || 0);
+    var r = Math.max(0, parseFloat(rate.value) || 0);
+    var u = (parseFloat(util.value) || 0) / 100;
+    var p = (parseFloat(npt.value) || 0) / 10 / 100;   // slider 30 => 3.0%
+
+    el('utilV').textContent = Math.round(u*100) + '%';
+    el('nptV').textContent  = (p*100).toFixed(1) + '%';
+
+    var daysPerRig = p * 365 * u;
+    var days  = daysPerRig * n;
+    var fuel  = p * DIESEL[mode] * 365 * u * n;
+    var co2   = fuel * CO2_PER_GAL / 1000;
+
+    el('oDays').textContent = num(days, days < 100 ? 1 : 0);
+    el('oCost').textContent = money(days * r);
+    el('oFuel').innerHTML   = num(fuel) + '<span class="u">gal</span>';
+    el('oCO2').innerHTML    = num(co2) + '<span class="u">t</span>';
+    el('oCars').textContent = num(co2 / CAR_T_PER_YR);
+  }
+
+  function setMode(m){
+    mode = m;
+    onBtn.setAttribute('aria-pressed', m === 'onshore');
+    offBtn.setAttribute('aria-pressed', m === 'offshore');
+    util.value = DEFAULTS[m].util;
+    rate.value = DEFAULTS[m].rate;
+    update();
+  }
+
+  onBtn.addEventListener('click', function(){ setMode('onshore'); });
+  offBtn.addEventListener('click', function(){ setMode('offshore'); });
+  [rigs, rate, util, npt].forEach(function(i){
+    i.addEventListener('input', update);
+  });
+
+  update();
+})();
+
 /* ---- Field Notes: pull the newest posts from the blog's feed ----
    The two entries in the HTML are the fallback. If the feed is
    reachable, they're replaced with whatever is currently published,
@@ -620,7 +812,5 @@
     .catch(function(){ /* keep the fallback entries already in the HTML */ });
 })();
 </script>
-</body>
-</html>
 </body>
 </html>
