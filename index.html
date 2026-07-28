@@ -33,17 +33,13 @@
 
   *{box-sizing:border-box;margin:0;padding:0}
 
-  html,body{height:100%}
+  html{scroll-behavior:smooth}
 
   body{
     background:var(--bg);
     color:var(--ink);
     font-family:"Space Grotesk",system-ui,sans-serif;
     min-height:100dvh;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    overflow:hidden;
     position:relative;
     -webkit-font-smoothing:antialiased;
   }
@@ -51,8 +47,9 @@
   /* ambient depth grid — reads like a depth/data log behind everything */
   body::before{
     content:"";
-    position:absolute;
+    position:fixed;
     inset:-2px;
+    z-index:0;
     background-image:
       linear-gradient(var(--bg-grid) 1px,transparent 1px),
       linear-gradient(90deg,var(--bg-grid) 1px,transparent 1px);
@@ -65,14 +62,25 @@
   /* warm pressure glow from below */
   body::after{
     content:"";
-    position:absolute;
+    position:fixed;
     left:50%;
-    bottom:-30%;
+    top:35%;
     width:120vw;
     height:80vh;
     transform:translateX(-50%);
     background:radial-gradient(ellipse at center,var(--orange-soft),transparent 62%);
     pointer-events:none;
+    z-index:0;
+  }
+
+  .hero{
+    position:relative;
+    z-index:2;
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:64px 0 96px;
   }
 
   .stage{
@@ -210,9 +218,102 @@
   .cta .arr{transition:transform .15s ease}
   .cta:hover .arr{transform:translateX(3px)}
 
-  footer{
+  /* ---- scroll cue ---- */
+  .cue{
     position:absolute;
-    bottom:22px;left:0;right:0;
+    bottom:30px;left:50%;
+    transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    font-family:"Space Mono",monospace;
+    font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--faint);
+    text-decoration:none;
+    transition:color .15s ease;
+  }
+  .cue:hover{color:var(--muted)}
+  .cue span{display:block;width:1px;height:26px;
+    background:linear-gradient(180deg,var(--faint),transparent);
+    animation:drop 2.2s ease-in-out infinite}
+  @keyframes drop{0%,100%{opacity:.25;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+
+  /* ---- field notes ---- */
+  .notes{
+    position:relative;
+    z-index:2;
+    width:min(760px,92vw);
+    margin:0 auto;
+    padding:0 0 96px;
+  }
+  .notes-head{margin-bottom:26px}
+  .notes-eyebrow{
+    font-family:"Space Mono",monospace;
+    font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--orange);
+    display:block;margin-bottom:12px;
+  }
+  .notes-head h2{
+    font-size:clamp(22px,3.4vw,30px);
+    font-weight:600;letter-spacing:-.015em;margin-bottom:10px;
+  }
+  .notes-head p{
+    color:var(--muted);font-size:14.5px;line-height:1.6;max-width:56ch;
+  }
+  .notes-head a{color:var(--ink);text-decoration:none;border-bottom:1px solid rgba(241,77,19,.5)}
+  .notes-head a:hover{color:var(--orange)}
+
+  /* depth-log rail */
+  .log{list-style:none;position:relative;padding-left:26px}
+  .log::before{
+    content:"";position:absolute;left:4px;top:6px;bottom:6px;width:1px;
+    background:linear-gradient(180deg,transparent,var(--hairline) 12%,var(--hairline) 88%,transparent);
+  }
+  .entry{position:relative;padding:18px 0;border-bottom:1px solid var(--hairline)}
+  .entry:last-child{border-bottom:0}
+  .entry::before{
+    content:"";position:absolute;left:-26px;top:26px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--bg);border:1.5px solid var(--faint);
+    transition:border-color .18s ease,box-shadow .18s ease;
+  }
+  .entry:hover::before{border-color:var(--orange);box-shadow:0 0 0 4px var(--orange-soft)}
+
+  .entry-meta{
+    font-family:"Space Mono",monospace;
+    font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--faint);
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:9px;
+  }
+  .entry-meta .tag{color:var(--orange)}
+  .entry-meta .sep{opacity:.5}
+  .entry h3{font-size:16.5px;font-weight:600;line-height:1.35;margin-bottom:7px;letter-spacing:-.01em}
+  .entry h3 a{color:var(--ink);text-decoration:none;transition:color .15s ease}
+  .entry h3 a:hover{color:var(--orange)}
+  .entry p{color:var(--muted);font-size:14px;line-height:1.6;max-width:62ch}
+
+  .notes-foot{
+    margin-top:26px;padding-left:26px;
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  }
+  .ghost{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:"Space Mono",monospace;
+    font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;
+    border:1px solid var(--hairline);border-radius:100px;padding:10px 18px;
+    transition:border-color .15s ease,color .15s ease;
+  }
+  .ghost:hover{border-color:var(--orange);color:var(--orange)}
+  .ghost .arr{transition:transform .15s ease}
+  .ghost:hover .arr{transform:translateX(3px)}
+  .rss{
+    font-family:"Space Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--faint);text-decoration:none;
+  }
+  .rss:hover{color:var(--muted)}
+
+  footer{
+    position:relative;
+    padding:0 0 30px;
     text-align:center;
     z-index:2;
     font-family:"Space Mono",monospace;
@@ -223,18 +324,23 @@
   }
 
   @media (max-width:520px){
-    body{flex-direction:column;overflow-y:auto;height:auto;min-height:100dvh;padding:40px 0}
+    .hero{min-height:auto;padding:52px 0 64px}
     .readouts{gap:8px}
     .readout .v{font-size:14px}
-    footer{position:static;margin-top:34px}
+    .cue{display:none}
+    .notes{padding-bottom:64px}
+    .log{padding-left:22px}
+    .entry::before{left:-22px}
+    .notes-foot{padding-left:22px}
   }
 
   @media (prefers-reduced-motion:reduce){
-    .dot{animation:none}
+    .dot,.cue span{animation:none}
   }
 </style>
 </head>
 <body>
+ <section class="hero">
   <main class="stage">
     <span class="eyebrow"><span class="dot"></span>Commissioning</span>
 
@@ -268,6 +374,53 @@
       </a>
     </div>
   </main>
+
+  <a class="cue" href="#field-notes" aria-label="Scroll to field notes">
+    Field Notes
+    <span></span>
+  </a>
+ </section>
+
+ <section class="notes" id="field-notes">
+   <div class="notes-head">
+     <span class="notes-eyebrow">Field Notes</span>
+     <h2>Under Pressure</h2>
+     <p>
+       While the platform is in commissioning, the thinking behind it is already public.
+       <a href="https://scallerio.github.io/MPDBlog/" target="_blank" rel="noopener">Under&nbsp;Pressure</a>
+       is where our co-founder Santiago Callerio writes up managed pressure drilling in the
+       open — field practice, well control, and the Python behind the analysis.
+     </p>
+   </div>
+
+   <ol class="log" id="log">
+     <li class="entry">
+       <div class="entry-meta">
+         <span class="date">Oct 14, 2025</span>
+         <span class="sep">·</span>
+         <span class="tag">Conference content</span>
+       </div>
+       <h3><a href="https://scallerio.github.io/MPDBlog/conference_content/2025/10/14/2025-Well-Control-Conference-Post.html" target="_blank" rel="noopener">The Evolving Frontier of Well Control: 2025 IADC Well Control Conference Review</a></h3>
+       <p>New BSEE rules for managed pressure drilling, mud gas separator design, kick tolerance modelling, and where offshore leasing is heading.</p>
+     </li>
+     <li class="entry">
+       <div class="entry-meta">
+         <span class="date">Aug 10, 2025</span>
+         <span class="sep">·</span>
+         <span class="tag">Optimization</span>
+       </div>
+       <h3><a href="https://scallerio.github.io/MPDBlog/optimization/2025/08/10/holistic-mpd-vaca-muerta.html" target="_blank" rel="noopener">Beyond the Bit: How Holistic MPD is Redefining the Well Construction Playbook in Vaca Muerta</a></h3>
+       <p>Treating MPD as a full-lifecycle philosophy rather than a point solution — extending lateral reach, halving tripping time, and taking cementing off the critical path.</p>
+     </li>
+   </ol>
+
+   <div class="notes-foot">
+     <a class="ghost" href="https://scallerio.github.io/MPDBlog/" target="_blank" rel="noopener">
+       Read the blog <span class="arr">→</span>
+     </a>
+     <a class="rss" href="https://scallerio.github.io/MPDBlog/feed.xml" target="_blank" rel="noopener">RSS</a>
+   </div>
+ </section>
 
   <footer>© 2026 ARGUS · Precision Under Pressure</footer>
 
@@ -387,6 +540,87 @@
     requestAnimationFrame(loop);
   }
 })();
+
+/* ---- Field Notes: pull the newest posts from the blog's feed ----
+   The two entries in the HTML are the fallback. If the feed is
+   reachable, they're replaced with whatever is currently published,
+   so this section keeps itself up to date with no edits here. */
+(function(){
+  var FEED = 'https://scallerio.github.io/MPDBlog/feed.xml';
+  var MAX  = 3;
+  var log  = document.getElementById('log');
+  if(!log || !window.fetch || !window.DOMParser) return;
+
+  function text(node, sel){
+    var n = node.querySelector(sel);
+    return n ? n.textContent.trim() : '';
+  }
+  function strip(html){
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    return (d.textContent || '').replace(/\s+/g,' ').trim();
+  }
+  function clip(s, n){
+    if(s.length <= n) return s;
+    var cut = s.slice(0, n);
+    return cut.slice(0, cut.lastIndexOf(' ')) + '…';
+  }
+  function pretty(cat){
+    if(!cat) return '';
+    cat = cat.replace(/[_-]+/g,' ').trim();
+    return cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase();
+  }
+  function when(raw){
+    var d = new Date(raw);
+    if(isNaN(d)) return '';
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  }
+
+  fetch(FEED, {mode:'cors'})
+    .then(function(r){ if(!r.ok) throw 0; return r.text(); })
+    .then(function(raw){
+      var doc = new DOMParser().parseFromString(raw, 'application/xml');
+      if(doc.querySelector('parsererror')) throw 0;
+
+      var atom  = doc.querySelectorAll('entry').length > 0;
+      var items = [].slice.call(doc.querySelectorAll(atom ? 'entry' : 'item'));
+      if(!items.length) throw 0;
+
+      var rows = items.slice(0, MAX).map(function(it){
+        var link = '';
+        if(atom){
+          var a = it.querySelector('link[rel="alternate"]') || it.querySelector('link');
+          link = a ? a.getAttribute('href') : '';
+        } else {
+          link = text(it,'link');
+        }
+        var catEl = it.querySelector('category');
+        return {
+          title: text(it,'title'),
+          link : link,
+          date : when(text(it,'published') || text(it,'updated') || text(it,'pubDate')),
+          cat  : pretty(catEl ? (catEl.getAttribute('term') || catEl.textContent) : ''),
+          sum  : clip(strip(text(it,'summary') || text(it,'description') || ''), 180)
+        };
+      }).filter(function(r){ return r.title && r.link; });
+
+      if(!rows.length) throw 0;
+
+      log.innerHTML = rows.map(function(r){
+        var meta = [];
+        if(r.date) meta.push('<span class="date">'+r.date+'</span>');
+        if(r.cat)  meta.push('<span class="sep">·</span><span class="tag">'+r.cat+'</span>');
+        return '<li class="entry">'
+             +   '<div class="entry-meta">'+meta.join(' ')+'</div>'
+             +   '<h3><a href="'+r.link+'" target="_blank" rel="noopener">'+r.title+'</a></h3>'
+             +   (r.sum ? '<p>'+r.sum+'</p>' : '')
+             + '</li>';
+      }).join('');
+    })
+    .catch(function(){ /* keep the fallback entries already in the HTML */ });
+})();
 </script>
+</body>
+</html>
 </body>
 </html>
